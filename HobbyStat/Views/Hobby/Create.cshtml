@@ -1,0 +1,61 @@
+@model HobbyStat.ViewModels.HobbyCreateEditViewModel
+
+@{
+    ViewData["Title"] = "Add hobby";
+    var availableUnits = ViewBag.AvailableUnits as List<string> ?? new List<string>();
+}
+
+<link href="~/css/tags-input.css" rel="stylesheet"/>
+
+<h2>@ViewData["Title"]</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" placeholder="e.g., Books reading"></input>
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"
+                          placeholder="Describe your hobby..."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+            
+            <div class="mb-3">
+                <label asp-for="UnitsInput" class="form-label"></label>
+                <input asp-for="UnitsInput" class="form-control"
+                       placeholder="e.g. hours, pages, km" />
+                <span asp-validation-for="UnitsInput" class="text-danger"></span>
+            </div>
+            
+            <div class="mb-3">
+                <label asp-for="Color" class="form-label"></label>
+                <div class="d-flex align-items-center">
+                    <input asp-for="Color" type="color" class="form-control form-control-color me-3" 
+                           title="Choose color for charts" style="width: 60px; height: 38px;" />
+                    <input asp-for="Color" type="text" class="form-control" 
+                           placeholder="#3498db" pattern="^#[0-9A-Fa-f]{6}$" />
+                </div>
+                <span asp-validation-for="Color" class="text-danger"></span>
+                <div class="form-text">This color will be used in the charts</div>
+            </div>
+            
+            <div class="mb-3">
+                <input type="submit" value="Create" class="btn btn-primary" />
+                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    
+    <script src="~/js/tags-input.js"></script>
+}

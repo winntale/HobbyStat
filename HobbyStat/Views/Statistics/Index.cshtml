@@ -1,0 +1,422 @@
+@using System.Globalization
+@using Microsoft.EntityFrameworkCore.Metadata.Internal
+@using System.Text.Json
+
+@model IEnumerable<HobbyStat.Models.StatisticEntryModel>
+
+@{
+    ViewData["Title"] = "Statistics";
+    var selectedHobbyIds = ((MultiSelectList)ViewBag.HobbyIds)?.SelectedValues?.Cast<int>()?.ToArray() ?? Array.Empty<int>();
+    int? selectedUnitId = ViewBag.UnitId.SelectedValue as int?;
+    string? startDate = ViewBag.StartDate as string;
+    string? endDate = ViewBag.EndDate as string;
+}
+
+<div id="toast-container" class="position-fixed top-3 start-50 translate-middle-x p-3" style="z-index: 9999;"></div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2>@ViewData["Title"]</h2>
+        </div>
+    </div>
+</div>
+
+<!-- filters -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-4">
+                        <label class="form-label">Hobbies</label>
+                        <select id="hobbySelect" name="hobbyIds" class="form-select" multiple="multiple">
+                            <option value="0">All hobbies</option>
+                            @foreach (var item in (MultiSelectList)ViewBag.HobbyIds)
+                            {
+                                <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Unit</label>
+                        <select name="unitId" class="form-select">
+                            <option value="">All units</option>
+                            @foreach (var item in (SelectList)ViewBag.UnitId)
+                            {
+                                <option value="@item.Value" selected="@item.Selected">
+                                    @item.Text
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date from</label>
+                        <input type="date" lang="en_US" name="startDate" class="form-control" value="@ViewBag.StartDate"/>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date to</label>
+                        <input type="date" lang="en_US" name="endDate" class="form-control" value="@ViewBag.EndDate"/>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">&nbsp;</label>
+                        <div>
+                            <button type="submit" class="btn btn-primary">Apply filter</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (selectedHobbyIds.Length ==1 && !string.IsNullOrEmpty(selectedHobbyIds[0].ToString()))
+{
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Progress chart</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="progressChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Mood chart</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="moodChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">Normalized Progress Chart</h5>
+                            <small class="text-muted">Values are normalized to 0-1 range for comparison</small>
+                        </div>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-outline-primary active" id="normalizedViewBtn">
+                                Normalized
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="originalViewBtn">
+                                Original Values
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="allHobbiesChart" height="200" width="400"></canvas>
+                    <div class="mt-2" id="chartInfo">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i>
+                            Normalized values allow comparing different hobbies regardless to their units.
+                            Hover over your points to see original values.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mt-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Mood Chart</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="allHobbiesMoodChart" height="200" width="400"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- actions table -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="col-md-12 d-flex justify-content-between align-items-center">
+                    <h5>Recent actions</h5>
+                    @if (Model.Any())
+                    {
+                        <a asp-action="Create" class="btn btn-success">
+                            <i class="fas fa-plus"></i> Add a note
+                        </a>
+                    }
+                </div>
+            </div>
+            <div class="card-body">
+                @if (!Model.Any())
+                {
+                    <div class="text-center py-4">
+                        <p>Notes are not found</p>
+                        <a asp-action="Create" class="btn btn-primary">Add your first note</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                @if (selectedHobbyIds.Length != 1)
+                                {
+                                    <th>Hobby</th>
+                                }
+                                <th>Value</th>
+                                <th>Mood</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var item in Model)
+                            {
+                                var textColorClass = GetTextColor(item.Hobby.Color);
+                                
+                                <tr data-entry-id="@item.Id" data-hobby-id="@item.HobbyId" data-unit-id="@item.UnitId">
+                                    <td data-field="date" data-original="@item.Date.ToString("yyyy-MM-dd")">
+                                        @item.Date.ToString("dd.MM.yyyy")
+                                    </td>
+                                    @if (selectedHobbyIds.Length != 1)
+                                    {
+                                        <td data-field="hobby" data-hobby-id="@item.HobbyId">
+                                            <span class="badge @textColorClass" style="background-color: @item.Hobby.Color;">
+                                                @item.Hobby.Name
+                                            </span>
+                                        </td>
+                                    }
+                                    <td data-field="value" data-unit="@item.Unit.Name">
+                                        @item.Value
+                                        <span class="text-muted">@item.Unit.Name</span>
+                                    </td>
+                                    <td data-field="mood">
+                                        @if (item.MoodRating.HasValue)
+                                        {
+                                            <span class="badge bg-info">@item.MoodRating/10</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td data-field="note">@(item.Note ?? "—")</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-warning edit-btn"
+                                                    data-entry-id="@item.Id">
+                                                <i class="fas fa-edit"></i> Edit
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger delete-btn"
+                                                    onclick="deleteEntry(@item.Id)">
+                                                <i class="fas fa-trash"></i> Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private static string GetTextColor(string? hexColor)
+    {
+        if (string.IsNullOrEmpty(hexColor) || hexColor.Length != 7 || !hexColor.StartsWith("#"))
+        {
+            return "text-dark"; // fallback
+        }
+
+        var r = Convert.ToInt32(hexColor.Substring(1, 2), 16);
+        var g = Convert.ToInt32(hexColor.Substring(3, 2), 16);
+        var b = Convert.ToInt32(hexColor.Substring(5, 2), 16);
+
+        var brightness = (r * 299 + g * 587 + b * 114) / 1000;
+
+        return brightness > 128 ? "text-dark" : "text-white";
+    }
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const $select = $('#hobbySelect').select2({
+                placeholder: 'Select a Hobby...',
+                width: '100%',
+                closeOnSelect: false
+            });
+            
+            $select.on('change', function(e) {
+                const values = $(this).val() || [];
+                if (values.includes('0')) {
+                    const allValues = $(this).find('option').map((i, o) => o.value).get();
+                    $(this).val(allValues).trigger('change.select2');
+                }
+            });
+            
+            if ($select.val()?.includes('0')) {
+                const all = $select.find('option').map((i, o) => o.value).get();
+                $select.val(all).trigger('change.select2');
+            }
+        });
+    </script>
+    
+    <script>
+        const hobbyIds = @Html.Raw(JsonSerializer.Serialize(selectedHobbyIds));
+        const unitId   = @Html.Raw(Json.Serialize(selectedUnitId));
+        const startDate= "@startDate";
+        const endDate  = "@endDate";
+        let showNormalized = true;
+        let chartAll;
+        let chartMoodAll;
+        let currentData = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (hobbyIds.length === 1) {
+                loadCharts();
+            } else {
+                loadAll();
+                document.getElementById('normalizedViewBtn').onclick = () => toggle(true);
+                document.getElementById('originalViewBtn').onclick = () => toggle(false);
+            }
+        });
+
+        async function loadCharts() {
+            const qs = new URLSearchParams();
+            hobbyIds.forEach(id => qs.append('hobbyIds', id));
+            if (unitId) qs.append('unitId', unitId);
+            if (startDate) qs.append('startDate', startDate);
+            if (endDate) qs.append('endDate', endDate);
+
+            const res = await fetch(`/Statistics/GetChartData?${qs}`);
+            currentData = await res.json();
+            
+            const entries = (currentData.length > 0 ? currentData[0].data : []);
+            
+            new Chart(document.getElementById('progressChart'), {
+                type:'line',
+                data:{ labels:entries.map(d=>d.date), datasets:[{ label:'Progress', data:entries.map(d=>d.value), borderColor:'#3498db', fill:true }] }
+            });
+            new Chart(document.getElementById('moodChart'), {
+                type:'bar',
+                data:{ labels:entries.filter(d=>d.mood!=null).map(d=>d.date), datasets:[{ label:'Mood', data:entries.filter(d=>d.mood!=null).map(d=>d.mood) }] }
+            });
+        }
+
+        async function loadAll() {
+            const qs = new URLSearchParams();
+            hobbyIds.forEach(id => qs.append('hobbyIds', id));
+            if (unitId) qs.append('unitId', unitId);
+            if (startDate) qs.append('startDate', startDate);
+            if (endDate) qs.append('endDate', endDate);
+            const res = await fetch(`/Statistics/GetNormalizedChartData?${qs}`);
+            currentData = await res.json();
+            
+            renderAll(currentData);
+            renderAllMood(currentData);
+        }
+
+        function renderAll(data) {
+            const ctx = document.getElementById('allHobbiesChart');
+            if (chartAll) chartAll.destroy();
+            const datasets = data.map(h => ({
+                label: h.hobbyName,
+                data: h.data.map(d => ({ x: d.date, y: showNormalized ? d.normalizedValue : d.originalValue, original: d.originalValue, unit: h.hobbyUnit })),
+                borderColor: h.hobbyColor, fill: false, tension: 0.1
+            }));
+            chartAll = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    scales: {
+                        x: { type: 'time', time: { parser:'yyyy-MM-dd', unit:'day', displayFormats:{day:'MMM dd'} } },
+                        y: { beginAtZero:true, title:{display:true,text: showNormalized?'Normalized':'Value'} }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => {
+                                    const p = ctx.raw;
+                                    return showNormalized
+                                        ? `${ctx.dataset.label}: ${p.original} ${p.unit} (norm: ${p.y.toFixed(2)})`
+                                        : `${ctx.dataset.label}: ${p.original} ${p.unit}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderAllMood(data) {
+            const ctx = document.getElementById('allHobbiesMoodChart');
+            if (chartMoodAll) chartMoodAll.destroy();
+            
+            const moodDatasets = data.map(hobby => ({
+                label: hobby.hobbyName,
+                data: hobby.data
+                    .filter(d => d.mood != null)
+                    .map(d => ({ x: d.date, y: d.mood })),
+                backgroundColor: hobby.hobbyColor + '80'
+            }));
+            
+            chartMoodAll = new Chart(ctx, {
+                type: 'bar',
+                data: { datasets: moodDatasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: { parser:'yyyy-MM-dd', unit:'day', displayFormats:{day:'MMM dd'} },
+                            title: { display: true, text: 'Date'},
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            title: { display: true, text: 'Mood (0-10)' }
+                        }
+                    },
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+        }
+
+        function toggle(normalized) {
+            showNormalized = normalized;
+            document.getElementById('normalizedViewBtn').classList.toggle('active', normalized);
+            document.getElementById('originalViewBtn').classList.toggle('active', !normalized);
+            const info = document.getElementById('chartInfo');
+            info.innerHTML = `<i class="fas fa-info-circle"></i> ${ normalized 
+                ? 'Hover for original values.' 
+                : 'Displaying original values.' }`;
+            renderAll(currentData);
+        }
+    </script>
+    
+    <script src="~/js/statistics-inline-editor.js"></script>
+    <script>
+        window.selectedHobbyIds = @Html.Raw(JsonSerializer.Serialize(selectedHobbyIds));
+    </script>
+}

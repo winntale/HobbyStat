@@ -1,0 +1,244 @@
+@model HobbyStat.ViewModels.HobbyCreateEditViewModel
+
+@{
+    ViewData["Title"] = "Edit hobby";
+}
+
+<link href="~/css/tags-input.css" rel="stylesheet"/>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">@ViewData["Title"]</h4>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    
+                    <input asp-for="Id" type="hidden" />
+                    
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g., books reading" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"
+                                  placeholder="Describe your hobby..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="UnitsInput" class="form-label"></label>
+                        <input asp-for="UnitsInput" class="form-control" placeholder="e.g. hours, pages, km" />
+                        <span asp-validation-for="UnitsInput" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Color" class="form-label"></label>
+                        
+                        <div class="d-flex align-items-center">
+                            <input asp-for="Color" type="color" class="form-control form-control-color me-3" 
+                                   title="Choose color for charts" style="width: 60px; height: 38px;" />
+                            <input asp-for="Color" type="text" class="form-control" 
+                                   placeholder="#3498db" pattern="^#[0-9A-Fa-f]{6}$" />
+                        </div>
+                        <span asp-validation-for="Color" class="text-danger"></span>
+                        <div class="form-text">This color will be used in charts and statistics</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsActive" class="form-check-label">
+                                Active hobby
+                            </label>
+                            <div class="form-text">Inactive hobbies won't appear in lists and statistics</div>
+                        </div>
+                        <span asp-validation-for="IsActive" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Created Date</label>
+                        <div class="form-control-plaintext">
+                            @Model.CreatedDate.ToString("dd.MM.yyyy 'at' HH:mm")
+                        </div>
+                    </div>
+                    
+                    @if (Model.LastEditDate.HasValue)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Last Edited</label>
+                            <div class="form-control-plaintext">
+                                @Model.LastEditDate.Value.ToString("dd.MM.yyyy 'at' HH:mm")
+                            </div>
+                        </div>
+                    }
+                    
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                        <div>
+                            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-info">
+                                <i class="fas fa-eye"></i> View Details
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Preview</h5>
+            </div>
+            <div class="card-body">
+                
+                <!-- preview -->
+                <div class="d-flex align-items-center mb-3">
+                    <div class="hobby-preview card h-100">
+                        <!-- header of hobby card -->
+                        <div class="card-header">
+                            <div class="d-flex align-items-center">
+                                <div class="me-2" id="color-preview"
+                                     style="
+                                    width: 24px;
+                                    height: 24px;
+                                    background-color: @Model.Color;
+                                    border-radius: 50%;
+                                    border: 1px solid #000;
+                                 ">
+                                </div>
+                            
+                                <h5 class="mb-0 me-2" id="preview-name">@Model.Name</h5>
+                            
+                                <span class="badge bg-success me-auto" id="active-badge" 
+                                      style="display: @(Model.IsActive ? "inline-block" : "none")">Active</span>
+                                <span class="badge bg-secondary me-auto" id="inactive-badge" 
+                                      style="display: @(Model.IsActive ? "none" : "inline-block")">Inactive</span>
+
+                            </div>
+                        </div>
+                    
+                        <div class="card-body">
+                            <div class="hobby">
+                                <div>
+                                    <h6 class="mb-3 text-muted" id="preview-unit"><strong>unit:</strong> @Model.UnitsInput</h6>
+                                </div>
+                                <p class="text-muted small" id="preview-description">
+                                    @(Model.Description ?? "No description provided")
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        @if (ViewBag.StatsSummary != null)
+        {
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Statistics summary</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Total entries:</strong> @ViewBag.StatsSummary.EntriesCount</p>
+                    <p><strong>Latest entry:</strong> @ViewBag.StatsSummary.LastEntryDate?.ToString("dd.MM.yyyy")</p>
+                    <p><strong>Total value:</strong> @ViewBag.StatsSummary.TotalValue @Model.UnitsInput</p>
+                    <a asp-controller="Statistics" asp-action="Index" asp-route-hobbyId="@Model.Id"
+                       class="btn btn-sm btn-outline-primary">View all statistics</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    
+    <script src="~/js/tags-input.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const nameInput = document.querySelector('input[name="Name"]');
+            const unitInput = document.querySelector('input[name="Unit"]');
+            const descriptionInput = document.querySelector('textarea[name="Description"]'); // Исправлено
+            const colorInput = document.querySelector('input[name="Color"][type="color"]');
+            const colorTextInput = document.querySelector('input[name="Color"][type="text"]');
+            const isActiveInput = document.querySelector('input[name="IsActive"]');
+            
+            const previewName = document.getElementById('preview-name');
+            const previewUnit = document.getElementById('preview-unit');
+            const previewDescription = document.getElementById('preview-description');
+            const colorPreview = document.getElementById('color-preview');
+            const activeBadge = document.getElementById('active-badge');
+            const inactiveBadge = document.getElementById('inactive-badge');
+            
+            function updatePreview() {
+                if (previewName) {
+                    previewName.textContent = nameInput?.value || 'Hobby name';
+                }
+                if (previewUnit) {
+                    previewUnit.innerHTML = `<strong>unit: </strong>${unitInput?.value || ''}`;
+                }
+                if (previewDescription) {
+                    previewDescription.textContent = descriptionInput?.value || 'No description provided.';
+                }
+                
+                const color = colorInput?.value;
+                if (colorPreview instanceof HTMLElement && color) {
+                    colorPreview.style.backgroundColor = color;
+                }
+                if (colorTextInput && color) {
+                    colorTextInput.value = color;
+                }
+        
+                // Обновление статуса
+                if (activeBadge instanceof HTMLElement && inactiveBadge instanceof HTMLElement) {
+                    if (isActiveInput?.checked) {
+                        activeBadge.style.display = 'inline-block';
+                        inactiveBadge.style.display = 'none';
+                    } else {
+                        activeBadge.style.display = 'none';
+                        inactiveBadge.style.display = 'inline-block';
+                    }
+                }
+            }
+            
+            // Синхронизация цветовых полей
+            colorInput?.addEventListener('change', function() {
+                if (colorTextInput) {
+                    colorTextInput.value = this.value;
+                }
+                updatePreview();
+            });
+            
+            colorTextInput?.addEventListener('input', function() {
+                if (this.value.match(/^#[0-9A-Fa-f]{6}$/) && colorInput) {
+                    colorInput.value = this.value;
+                    updatePreview();
+                }
+            });
+            
+            // Обработчики для всех полей
+            [nameInput, unitInput, descriptionInput, isActiveInput].forEach((input) => {
+                input?.addEventListener('input', updatePreview);
+            });
+            
+            // Обработчик для чекбокса (change вместо input)
+            isActiveInput?.addEventListener('change', updatePreview);
+        });
+    </script>
+
+}

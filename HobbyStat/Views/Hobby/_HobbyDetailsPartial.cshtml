@@ -1,0 +1,44 @@
+@model HobbyStat.Models.HobbyModel
+
+<div>
+    <dl class="row">
+        <dt class="col-sm-4">Name</dt>
+        <dd class="col-sm-8">@Model.Name</dd>
+        
+        <dt class="col-sm-4">Description</dt>
+        <dd class="col-sm-8">@(Model.Description ?? "—")</dd>
+        
+        <dt class="col-sm-4">Unit</dt>
+        <dd class="col-sm-8">@string.Join(", ", Model.HobbyUnits.Select(hu => hu.Unit.Name))</dd>
+        
+        <dt class="col-sm-4">Color</dt>
+        <dd class="col-sm-8">
+            <span class="badge" style="background-color: @Model.Color;">&nbsp;&nbsp;&nbsp;</span>
+            @Model.Color
+        </dd>
+        
+        <dt class="col-sm-4">Status</dt>
+        <dd class="col-sm-8">
+            @if (Model.IsActive)
+            {
+                <span class="badge bg-success">Active</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">Inactive</span>
+            }
+        </dd>
+        
+        <dt class="col-sm-4">Created Date</dt>
+        <dd class="col-sm-8">@Model.CreatedDate.ToString("dd.MM.yyyy 'at' HH:mm")</dd>
+        
+        @if (Model.LastEditDate.HasValue)
+        {
+            <dt class="col-sm-4">Last Edited</dt>
+            <dd class="col-sm-8">@Model.LastEditDate.Value.ToString("dd.MM.yyyy 'at' HH:mm")</dd>
+        }
+        
+        <dt class="col-sm-4">Entries count</dt>
+        <dd class="col-sm-8">@Model.StatisticEntries.Count</dd>
+    </dl>
+</div>

@@ -1,0 +1,20 @@
+.tags-input-container {
+    position: relative;
+}
+
+.tag-item {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.875rem;
+    padding: 0.375rem 0.75rem;
+}
+
+.tag-item .btn-close {
+    margin-left: 0.5rem;
+    padding: 0;
+    font-size: 0.7rem;
+}
+
+.tags-container {
+    min-height: 2rem;
+}
